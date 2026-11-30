@@ -207,17 +207,23 @@ class Release(unittest.TestCase):
     ROOT = os.path.join(HERE, "..")
 
     def test_checksums_match_the_scripts_so_a_change_without_a_new_release_fails(self):
-        lines = [l.split("  ") for l in open(os.path.join(self.ROOT, "SHA256SUMS"), encoding="utf-8").read().splitlines() if l.strip()]
-        self.assertEqual(sorted(n for _, n in lines), ["sce_infer.py", "sce_upload.py"])
+        with open(os.path.join(self.ROOT, "SHA256SUMS"), encoding="utf-8") as sf:
+            lines = [l.split("  ") for l in sf.read().splitlines() if l.strip()]
+        self.assertEqual(
+            sorted(n for _, n in lines),
+            ["gpu_backends.py", "sce_infer.py", "sce_multi_gpu.py", "sce_sweep.py", "sce_upload.py"],
+        )
         for digest, name in lines:
             with open(os.path.join(self.ROOT, name), "rb") as f:
                 self.assertEqual(hashlib.sha256(f.read()).hexdigest(), digest, f"{name} changed: update SHA256SUMS and the version")
 
     def test_both_tools_report_the_same_release(self):
         import re
-        infer = open(os.path.join(self.ROOT, "sce_infer.py"), encoding="utf-8").read()
-        self.assertEqual(re.search(r'^VERSION = "([^"]+)"', infer, re.M).group(1), up.TOOL_VERSION)
-        self.assertEqual(up.TOOL_VERSION, "1.0.5.dev0")
+        for filename in ("sce_infer.py", "sce_multi_gpu.py", "sce_sweep.py"):
+            with open(os.path.join(self.ROOT, filename), encoding="utf-8") as f:
+                src = f.read()
+            self.assertEqual(re.search(r'^VERSION = "([^"]+)"', src, re.M).group(1), up.TOOL_VERSION, filename)
+        self.assertEqual(up.TOOL_VERSION, "1.1.0")
 
 
 class Cli(unittest.TestCase):

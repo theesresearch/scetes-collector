@@ -24,9 +24,9 @@ The exact definitions, the measurement boundary and the limits are in [SPECIFICA
 
 Verified on real result archives on 6 October 2026: one NVIDIA Tesla T4 on Google Colab, `Qwen/Qwen2.5-1.5B-Instruct`, batch sizes 1, 8 and 32, 20 repeats each, energy from the NVML counter (energy check passed in every run). The T4 reduced its clock speed in all runs (driver reason: power cap); the collector reports this openly. The measurement code of releases 1.0.0 to 1.0.4 is identical to the version used for that verification.
 
-Not verified: other GPUs, other models, other serving systems, multi-GPU setups and non-NVIDIA hardware. The vLLM variant (`sce_infer_vllm.py`) is experimental and not verified.
+Not verified on physical hardware: other GPUs, other models, other serving systems, multi-GPU setups and non-NVIDIA hardware. The vLLM variant (`sce_infer_vllm.py`), multi-GPU runner (`sce_multi_gpu.py` + `gpu_backends.py`) and batch/precision sweep runner (`sce_sweep.py`) are unit-tested with deterministic mocks and await physical hardware verification on target multi-GPU / AMD ROCm nodes.
 
-## Run
+## Run (single NVIDIA GPU)
 
 Tested with Python 3.13, PyTorch 2.11 and Transformers 5.18 on an NVIDIA GPU with NVML (NVIDIA Tesla T4 on Google Colab, with accelerate 1.15 and nvidia-ml-py 13.615, 10 October 2026). Other versions are not verified. Install `torch`, `transformers`, `accelerate` and `nvidia-ml-py` builds that match your CUDA setup, then run:
 
@@ -41,7 +41,29 @@ Use a prompt you are allowed to process. It is passed on the local command line,
 
 Archive contents: `manifest.json`, `system.json`, `metrics.json`, `benchmark.csv`, `telemetry.csv` and `checksum.txt`.
 
-## End of a run: summary and optional web report (1.0.5.dev0, not released)
+## Parallel multi-GPU and multi-vendor measurement (`sce_multi_gpu.py`, v1.1.0)
+
+`sce_multi_gpu.py` and `gpu_backends.py` extend local sampling across multiple NVIDIA GPUs (NVML: T4, L4, L40S, A10G, A100, H100, H200, RTX) and AMD ROCm GPUs (`rocm-smi --json` with trapezoidal power integration). Both `data-parallel` (one worker per GPU with barrier-synchronised rounds) and `tensor-parallel` (`device_map="auto"`) modes are supported, along with `--precision fp16|bf16|fp32`:
+
+```bash
+python sce_multi_gpu.py --gpus 0,1 --mode data-parallel --precision fp16 \
+  --model Qwen/Qwen2.5-1.5B-Instruct --batch-size 16 --repeats 20 --output run_2gpu.zip
+```
+
+Archive contents: `metrics.json`, `telemetry_multi.csv` and `SHA256SUMS`. Nothing is sent over the network.
+
+## Batch-size & precision sweep (`sce_sweep.py`, v1.1.0)
+
+Run a deterministic matrix of batch sizes and precisions in one command and write `sweep_summary.json`, `sweep_summary.csv` and `SHA256SUMS`:
+
+```bash
+python sce_sweep.py --model Qwen/Qwen2.5-1.5B-Instruct --batch-sizes 1,8,32 --precisions fp16,bf16 \
+  --gpus 0,1 --repeats 20 --out-dir sweep_out
+```
+
+Use `--dry-run` to inspect the planned configuration matrix before running any GPU workload.
+
+## End of a run: summary and optional web report (v1.1.0)
 
 After the archive is written, `sce_infer.py` prints a short summary (tokens per second, p95 batch latency, GPU energy per output token, throttling and the path of the local report). It then offers to send the summary numbers to SCETES for a private link to a web report: it lists every field that would be sent, links to https://scetes.com/en/privacy/ and asks `[y/N]` (default no). The fields are exactly those of `sce_upload.py` below.
 
@@ -49,7 +71,7 @@ After the archive is written, `sce_infer.py` prints a short summary (tokens per 
 - `--upload` sends without the question (the field list is still shown); `--no-upload` skips the offer.
 - `--dry-run` prints exactly what would be sent and sends nothing.
 
-## Prometheus export (`--export prometheus`, 1.0.5.dev0, not released)
+## Prometheus export (`--export prometheus`, v1.1.0)
 
 `--export prometheus` also writes the results as a textfile in the Prometheus text format (version 0.0.4) for the node_exporter [textfile collector](https://github.com/prometheus/node_exporter#textfile-collector). The default path is the archive name with `.prom`; choose another with `--export-file`, for example a file in the directory given to `--collector.textfile.directory`. The file is written atomically (temporary file, then rename).
 
