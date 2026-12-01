@@ -1,0 +1,73 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scetes-collector"
+version = "1.1.0"
+description = "Local GPU LLM inference benchmark and energy telemetry collector (NVIDIA NVML & AMD ROCm) with SHA-256 checksummed archives."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+authors = [
+  { name = "Jana Kolářová", email = "other@scetes.com" },
+]
+keywords = ["llm", "inference", "gpu", "energy", "finops", "benchmark", "nvml", "rocm", "scetes"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: Apache Software License",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: System :: Benchmark",
+]
+dependencies = []
+
+[project.optional-dependencies]
+nvidia = [
+  "torch>=2.2",
+  "transformers>=4.40",
+  "accelerate>=0.30",
+  "nvidia-ml-py>=12.535",
+]
+rocm = [
+  "torch>=2.2",
+  "transformers>=4.40",
+  "accelerate>=0.30",
+]
+vllm = [
+  "vllm>=0.6",
+  "nvidia-ml-py>=12.535",
+]
+dev = [
+  "pytest>=8.0",
+  "build>=1.2",
+]
+
+[project.scripts]
+scetes-infer = "sce_infer:main"
+scetes-infer-vllm = "sce_infer_vllm:main"
+scetes-multi-gpu = "sce_multi_gpu:main"
+scetes-sweep = "sce_sweep:main"
+scetes-upload = "sce_upload:main"
+
+[project.urls]
+Homepage = "https://scetes.com"
+Repository = "https://github.com/theesresearch/scetes-collector"
+Issues = "https://github.com/theesresearch/scetes-collector/issues"
+
+[tool.setuptools]
+py-modules = [
+  "gpu_backends",
+  "sce_infer",
+  "sce_infer_vllm",
+  "sce_multi_gpu",
+  "sce_sweep",
+  "sce_upload",
+]
